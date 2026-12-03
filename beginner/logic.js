@@ -131,9 +131,18 @@
     }
     if (start < 0) return null;
     var out = { items: [], unmatched: [] };
+    var inFence = false;
+    for (var k = 0; k < start; k++) {
+      if (lines[k].trim().indexOf("```") === 0) inFence = !inFence;
+    }
     for (var j = start + 1; j < lines.length; j++) {
       var line = lines[j].trim();
-      if (line.indexOf("```") === 0) break;
+      if (line.indexOf("```") === 0) {
+        if (inFence) break;
+        inFence = true;
+        continue;
+      }
+      line = line.replace(/^[・\-*•]\s*/, "");
       if (!line) continue;
       var m = /[：:]/.exec(line);
       if (!m) continue;
