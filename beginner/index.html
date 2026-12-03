@@ -69,6 +69,30 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 .dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--rule);flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:999px;font-size:14px;z-index:50;display:flex;align-items:center;gap:12px}
 .toast button{border:none;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0}
+
+/* ---- 描くための画面 ---- */
+.bn-focus{background:var(--accent-soft);border-left:5px solid var(--accent);border-radius:var(--r);padding:12px 16px}
+.bn-focus .label{display:block}
+.bn-focus strong{font-size:18px}
+.bn-card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.bn-card.done{background:var(--ok-soft);border-color:var(--ok)}
+.bn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bn-row.grow>input[type=text]{flex:1;min-width:140px}
+.bn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bn-choice{border:1.5px solid var(--rule);background:var(--sheet);border-radius:var(--r);padding:12px;text-align:left;cursor:pointer}
+.bn-choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+.bn-choice .hint{display:block}
+.bn-check{display:flex;gap:8px;align-items:flex-start}
+.bn-check input{margin-top:6px;width:18px;height:18px}
+.bn-tick{color:var(--ok);font-weight:700;display:inline-block;animation:bn-pop .4s ease-out}
+.bn-cheer{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:14px 28px;border-radius:999px;font-size:20px;font-weight:700;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.25);animation:bn-pop .5s ease-out;pointer-events:none}
+.bn-badge{font-size:12px;border:1px solid var(--rule);border-radius:999px;padding:1px 10px;color:var(--ink-2)}
+.bn-warn{color:var(--warn);font-size:14px}
+input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet);border-radius:8px;padding:6px 10px;width:100%}
+@keyframes bn-pop{0%{transform:translateX(-50%) scale(.7);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.bn-tick{animation-name:bn-pop-s}
+@keyframes bn-pop-s{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){.bn-cheer,.bn-tick{animation:none}}
 </style>
 </head>
 <body>
@@ -89,7 +113,7 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 <script src="logic.js"></script>
 <script>
 "use strict";
-const BN_VERSION="2026.12.04-1";
+const BN_VERSION="2026.12.04-2";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -159,10 +183,222 @@ let toastT; function toast(msg,action){let t=document.querySelector(".toast");if
 
 /* ============ 画面 ============ */
 let works=[];
-function render(){
-  /* ホーム。中身は後の作業で作る */
-  $("home").innerHTML=`<p class="muted">ここに、いまの絵と、これまでの絵が並びます。</p>`;
+let view={name:"home"};  // home | pick | steps
+const PRAISE=["いいね、1つ進みました！","ここまで描けました。すてき！","ひとつ形になりましたね","その調子です！","じょうずに進んでいます","よくがんばりました！"];
+const pickPraise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const isWipWork=w=>w.status==="wip"&&!w.paused;
+
+/* 保存はここ1か所：更新日時を付けて保存し、works を更新して描き直す */
+async function saveWorks(list){
+  const stamp=new Date().toISOString();
+  for(const w of list){
+    w.updatedAt=stamp;
+    const i=works.findIndex(x=>x.id===w.id);   // 先に画面側の記録を更新（続けて操作しても取りこぼさない）
+    if(i>=0)works[i]=w;else works.push(w);
+  }
+  for(const w of list)await bnStore.save(w);
+  render();
 }
+const saveWork=w=>saveWorks([w]);
+
+/* 全部の工程が終わったときの入り口（ふり返りは次の作業で作る） */
+function onAllStepsDone(work){}
+
+function showCheer(){
+  const old=document.querySelector(".bn-cheer");if(old)old.remove();
+  const d=document.createElement("div");d.className="bn-cheer";d.setAttribute("role","status");d.textContent=pickPraise();
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2000);
+}
+
+function render(){
+  const h=$("home");
+  if(view.name==="pick")h.innerHTML=pickHTML();
+  else if(view.name==="steps")h.innerHTML=stepsHTML();
+  else h.innerHTML=homeHTML();
+}
+
+/* ---- ホーム（今の1枚） ---- */
+function focusBanner(w){
+  return `<div class="bn-focus"><span class="label">今回のポイント</span><strong>${esc(w.focus.text)}</strong>${w.title?`<div class="hint">${esc(w.title)}</div>`:""}</div>`;
+}
+function againButton(){
+  const pf=BN.previousFocus(works);
+  if(!pf||!pf.text)return "";
+  return `<button class="btn bn-again" type="button" data-act="again"><span>${esc(pf.text)}</span> <span class="hint">前回のポイントでもう一度</span></button>`;
+}
+function checksDrawHTML(s){
+  const c=(s.checks||[]).map(k=>`<label class="bn-check"><input type="checkbox" data-act="toggleCheck" data-step="${esc(s.id)}" data-id="${esc(k.id)}"${k.checked?" checked":""}><span>${esc(k.text)}</span></label>`).join("");
+  const t=(s.tasks||[]).map(k=>`<label class="bn-check"><input type="checkbox" data-act="toggleTask" data-step="${esc(s.id)}" data-id="${esc(k.id)}"${k.done?" checked":""}><span>${esc(k.text)}</span></label>`).join("");
+  return c+t;
+}
+function drawStepHTML(s){
+  if(s.done)return `<div class="bn-card done" data-step-card="${esc(s.id)}"><div class="bn-row"><span class="bn-tick bn-mark" aria-hidden="true">✓</span><strong>${esc(s.name)}</strong><span class="hint">できました</span><button class="btn sm ghost" type="button" data-act="undo" data-step="${esc(s.id)}">元に戻す</button></div></div>`;
+  return `<div class="bn-card" data-step-card="${esc(s.id)}"><strong>${esc(s.name)}</strong>${checksDrawHTML(s)}<div class="bn-row"><button class="btn primary" type="button" data-act="complete" data-step="${esc(s.id)}">${esc(s.name)}を完了</button></div></div>`;
+}
+function pastHTML(){
+  const past=works.filter(w=>!isWipWork(w)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if(!past.length)return "";
+  const rows=past.map(w=>{
+    const n=(w.steps||[]).filter(s=>s.done).length;
+    const badge=w.status==="done"?"できあがり":"ここまで";
+    return `<div class="bn-card"><div class="bn-row"><span class="bn-badge">${badge}</span><strong>${esc(w.focus&&w.focus.text)}</strong></div><div class="hint">${n} 個の工程ができました</div></div>`;
+  }).join("");
+  return `<section><h2>これまでの絵</h2><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${rows}</div></section>`;
+}
+function homeHTML(){
+  const w=BN.currentWip(works);
+  if(!w)return `<section style="display:flex;flex-direction:column;gap:14px"><h2>今の1枚</h2><p class="muted">まだ描きかけの絵はありません。ポイントを1つ決めて、少しずつ描いてみましょう。</p>
+    <div class="bn-row"><button class="btn primary" type="button" data-act="startNew">描きはじめる</button></div>${againButton()}</section>${pastHTML()}`;
+  return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
+    ${(w.steps||[]).map(drawStepHTML).join("")}
+    <div class="bn-row"><button class="btn" type="button" data-act="editSteps">工程を整える</button><button class="btn" type="button" data-act="newDraw">新しく描く</button></div></section>${pastHTML()}`;
+}
+
+/* ---- ポイントを選ぶ ---- */
+function pickHTML(){
+  const P=window.BN_PRESETS.categories;
+  const title=`<div><label class="label" for="pickTitle">タイトル（なくてもOK）</label><input type="text" id="pickTitle" value="${esc(view.title||"")}" data-act="pickTitle"></div>`;
+  const back=`<button class="btn ghost sm" type="button" data-act="toHome">もどる</button>`;
+  if(view.custom)return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row">${back}<h2>自分の言葉で書く</h2></div>
+    <textarea id="pickCustom" rows="3" placeholder="今回、意識したいことを書いてください" data-act="pickCustom">${esc(view.customText||"")}</textarea>
+    <p class="bn-warn" id="pickWarn" hidden>ポイントを書いてから進んでください</p>${title}
+    <div class="bn-row"><button class="btn primary" type="button" data-act="customNext">つぎへ</button></div></section>`;
+  if(view.cat){
+    const c=P[view.cat];
+    const pts=c.points.map((p,i)=>`<button class="bn-choice" type="button" data-act="pickPoint" data-i="${i}">${esc(p.text)}</button>`).join("");
+    return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row"><button class="btn ghost sm" type="button" data-act="toCats">もどる</button><h2>${esc(c.label)}</h2></div>
+      <p class="muted">今回、意識するポイントを1つ選んでください。</p><div style="display:flex;flex-direction:column;gap:8px">${pts}</div>${title}</section>`;
+  }
+  const cats=Object.keys(P).map(k=>`<button class="bn-choice" type="button" data-act="pickCat" data-cat="${esc(k)}">${esc(P[k].label)}</button>`).join("");
+  return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row">${back}<h2>ポイントを選ぶ</h2></div>
+    <p class="muted">どんなことを意識して描きますか？</p>${againButton()}<div class="bn-grid">${cats}</div>
+    <div class="bn-row"><button class="btn" type="button" data-act="pickCustomMode">自分の言葉で書く</button></div>${title}</section>`;
+}
+
+/* ---- 工程の確認 ---- */
+function editingWork(){return view.draft||works.find(w=>w.id===view.workId)}
+function stepEditHTML(s,i,n){
+  const sid=esc(s.id);
+  const checks=(s.checks||[]).map(k=>`<div class="bn-row"><span style="flex:1">${esc(k.text)}</span><button class="btn sm ghost" type="button" data-act="delCheck" data-step="${sid}" data-id="${esc(k.id)}">消す</button></div>`).join("");
+  const tasks=(s.tasks||[]).map(k=>`<div class="bn-row"><span style="flex:1">${esc(k.text)}</span><button class="btn sm ghost" type="button" data-act="delTask" data-step="${sid}" data-id="${esc(k.id)}">消す</button></div>`).join("");
+  return `<div class="bn-card" data-step-card="${sid}">
+    <span class="label">工程 ${i+1}：${esc(s.name)}</span>
+    <div class="bn-row grow"><input type="text" class="bn-stepname" data-act="rename" data-step="${sid}" value="${esc(s.name)}" aria-label="工程の名前">
+      <button class="btn sm" type="button" data-act="up" data-step="${sid}"${i===0?" disabled":""} aria-label="上へ">↑</button>
+      <button class="btn sm" type="button" data-act="down" data-step="${sid}"${i===n-1?" disabled":""} aria-label="下へ">↓</button>
+      <button class="btn sm danger" type="button" data-act="delStep" data-step="${sid}">削除</button></div>
+    <div><span class="label">確認チェック</span>${checks||`<div class="hint">まだありません</div>`}
+      <div class="bn-row grow" style="margin-top:6px"><input type="text" class="bn-newcheck" placeholder="確認したいことを足す" aria-label="確認チェックを足す"><button class="btn sm" type="button" data-act="addCheck" data-step="${sid}">足す</button></div></div>
+    <div><span class="label">小さな作業</span>${tasks||`<div class="hint">必要なときだけ足せます</div>`}
+      <div class="bn-row grow" style="margin-top:6px"><input type="text" class="bn-newtask" placeholder="小さな作業を足す" aria-label="小さな作業を足す"><button class="btn sm" type="button" data-act="addTask" data-step="${sid}">足す</button></div></div>
+  </div>`;
+}
+function stepsHTML(){
+  const w=editingWork();if(!w)return homeHTML();
+  const steps=w.steps||[];
+  const cards=steps.map((s,i)=>stepEditHTML(s,i,steps.length)).join("");
+  const empty=steps.length?"":`<p class="bn-warn">工程を1つ以上入れてください</p>`;
+  const msg=`<p class="bn-warn" id="stepsWarn" ${view.warn?"":"hidden"}>${esc(view.warn||"")}</p>`;
+  const main=view.draft?`<button class="btn primary" type="button" data-act="begin">この工程で描く</button>`:`<button class="btn primary" type="button" data-act="toHome">できた</button>`;
+  return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
+    <h2>工程の確認</h2><p class="muted">工程はあとから変えられます。確認チェックは、つけなくても先へ進めます。</p>
+    ${cards}${empty}${msg}
+    <div class="bn-row grow"><input type="text" id="newStepName" placeholder="工程を足す" aria-label="工程の名前"><button class="btn" type="button" data-act="addStep">工程を足す</button></div>
+    <div class="bn-row">${view.draft?`<button class="btn ghost" type="button" data-act="toPick">ポイントを選びなおす</button>`:""}${main}</div></section>`;
+}
+
+/* ---- 操作 ---- */
+function startPick(){view={name:"pick",title:""};render()}
+function startSteps(draft){view={name:"steps",draft};render()}
+function findPresetIndex(cat,text){
+  const c=window.BN_PRESETS.categories[cat];if(!c)return -1;
+  return c.points.findIndex(p=>p.text===text);
+}
+function draftFromFocus(f,title){
+  const i=f.custom?-1:findPresetIndex(f.category,f.text);
+  return i>=0?BN.newWork({category:f.category,pointIndex:i,title},new Date())
+    :BN.newWork({category:f.category||"other",text:f.text,title},new Date());
+}
+function confirmNew(){
+  openDlg(`${head("新しく描く")}<div class="dlg-body"><p>今の絵はここまでにして、新しく描く？</p><p class="hint">今の絵は「ここまで」として、記録に残ります。</p></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>やめておく</button><button class="btn primary" type="button" id="yesNew">はい</button></div>`,
+    ()=>{$("yesNew").onclick=()=>{closeDlg();startPick()}});
+}
+/* 工程の編集。作りかけは画面の中だけ、描いている絵はそのつど保存 */
+async function mutateWork(fn){
+  const w=clone(editingWork());fn(w);
+  if(view.draft){view.draft=w;render();return true}
+  await saveWork(w);return true;
+}
+const stepOf=(w,id)=>(w.steps||[]).find(s=>s.id===id);
+function reorder(w,id,d){const a=w.steps,i=a.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
+function beginDrawing(){
+  const w=view.draft;
+  if(!w.steps.length){view.warn="工程を1つ以上入れてから、描きはじめましょう";render();return}
+  const r=BN.startWork(works,w,new Date());
+  view={name:"home"};
+  return saveWorks(r.save);
+}
+async function updateWip(fn){
+  const cur=BN.currentWip(works);if(!cur)return;
+  const w=clone(cur);fn(w);await saveWork(w);
+  if(w.steps.length&&w.steps.every(s=>s.done))onAllStepsDone(w);
+}
+const ACTIONS={
+  startNew:startPick, newDraw:confirmNew,
+  toHome(){view={name:"home"};render()},
+  toCats(){view.cat=null;render()},
+  toPick(){view={name:"pick",title:view.draft&&view.draft.title||""};render()},
+  again(){const pf=BN.previousFocus(works);if(pf)startSteps(draftFromFocus(pf,view.title||""))},
+  pickCat(el){view.cat=el.dataset.cat;render()},
+  pickPoint(el){startSteps(BN.newWork({category:view.cat,pointIndex:+el.dataset.i,title:(view.title||"").trim()},new Date()))},
+  pickCustomMode(){view.custom=true;render()},
+  customNext(){
+    const t=(view.customText||"").trim();
+    if(!t){$("pickWarn").hidden=false;return}
+    startSteps(BN.newWork({category:"other",text:t,title:(view.title||"").trim()},new Date()));
+  },
+  editSteps(){const w=BN.currentWip(works);if(w){view={name:"steps",workId:w.id};render()}},
+  begin:beginDrawing,
+  addStep(){const v=$("newStepName").value.trim();if(!v)return;
+    return mutateWork(w=>w.steps.push({id:BN.uid(),name:v,done:false,checks:[],tasks:[]}))},
+  delStep(el){
+    if(!view.draft&&editingWork().steps.length<=1){view.warn="工程は1つ以上必要です";render();return}
+    return mutateWork(w=>{w.steps=w.steps.filter(s=>s.id!==el.dataset.step)})},
+  up(el){return mutateWork(w=>reorder(w,el.dataset.step,-1))},
+  down(el){return mutateWork(w=>reorder(w,el.dataset.step,1))},
+  addCheck(el){const inp=el.closest(".bn-card").querySelector(".bn-newcheck");const v=inp.value.trim();if(!v)return;
+    return mutateWork(w=>stepOf(w,el.dataset.step).checks.push({id:BN.uid(),text:v,checked:false,source:"user"}))},
+  delCheck(el){return mutateWork(w=>{const s=stepOf(w,el.dataset.step);s.checks=s.checks.filter(k=>k.id!==el.dataset.id)})},
+  addTask(el){const inp=el.closest(".bn-card").querySelector(".bn-newtask");const v=inp.value.trim();if(!v)return;
+    return mutateWork(w=>stepOf(w,el.dataset.step).tasks.push({id:BN.uid(),text:v,done:false}))},
+  delTask(el){return mutateWork(w=>{const s=stepOf(w,el.dataset.step);s.tasks=s.tasks.filter(k=>k.id!==el.dataset.id)})},
+  async complete(el){
+    await updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=true;s.doneAt=BN.ymd(new Date())});
+    showCheer();
+  },
+  undo(el){return updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=false;delete s.doneAt})}
+};
+$("home").addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el||el.matches("input,textarea,[type=checkbox]"))return;
+  const f=ACTIONS[el.dataset.act];if(f){view.warn=null;f(el)}
+});
+$("home").addEventListener("change",e=>{
+  const el=e.target;if(!el.dataset||!el.dataset.act)return;
+  const a=el.dataset.act;
+  if(a==="rename"){
+    const v=el.value.trim();
+    if(!v){view.warn="工程の名前を入れてください";render();return}
+    mutateWork(w=>{stepOf(w,el.dataset.step).name=v});
+  }else if(a==="toggleCheck")updateWip(w=>{const k=stepOf(w,el.dataset.step).checks.find(x=>x.id===el.dataset.id);k.checked=el.checked});
+  else if(a==="toggleTask")updateWip(w=>{const k=stepOf(w,el.dataset.step).tasks.find(x=>x.id===el.dataset.id);k.done=el.checked});
+});
+$("home").addEventListener("input",e=>{
+  const a=e.target.dataset&&e.target.dataset.act;
+  if(a==="pickTitle")view.title=e.target.value;
+  else if(a==="pickCustom"){view.customText=e.target.value;const w=$("pickWarn");if(w)w.hidden=true}
+});
 
 function openSettings(){
   openDlg(`${head("設定")}
