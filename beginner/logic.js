@@ -105,11 +105,13 @@
   }
 
   var CHECKS_HEADER = "【上達ノート用チェック】";
+  var PROMPT_FIRST_LINE = "イラストの練習をしています。今回のポイントに合う、工程ごとのチェックを考えてください。";
+  var CHECK_PLACEHOLDER = "チェック文";
   function buildChecksPrompt(work) {
     var f = work.focus || {};
     var cat = P.categories[f.category];
     var names = (work.steps || []).map(function (s) { return s.name; });
-    var lines = ["イラストの練習をしています。今回のポイントに合う、工程ごとのチェックを考えてください。", ""];
+    var lines = [PROMPT_FIRST_LINE, ""];
     lines.push("今回のポイント：" + (f.text || ""));
     if (cat) lines.push("ポイントの種類：" + cat.label);
     lines.push("工程：" + names.join("、"), "");
@@ -119,7 +121,7 @@
     lines.push("・かかる長さや速さには触れないでください");
     lines.push("・次の形式のコードブロック1つで答えてください（先頭行は見出し、以降は「工程名：チェック文」）", "");
     lines.push("```", CHECKS_HEADER);
-    names.forEach(function (n) { lines.push(n + "：チェック文"); });
+    names.forEach(function (n) { lines.push(n + "：" + CHECK_PLACEHOLDER); });
     lines.push("```");
     return lines.join("\n");
   }
@@ -130,6 +132,8 @@
       if (lines[i].indexOf(CHECKS_HEADER) !== -1) { start = i; break; }
     }
     if (start < 0) return null;
+    // 自分の相談文をそのまま貼ったときは読み取らない
+    if (String(text || "").indexOf(PROMPT_FIRST_LINE) !== -1) return null;
     var out = { items: [], unmatched: [] };
     var inFence = false;
     for (var k = 0; k < start; k++) {
@@ -148,7 +152,7 @@
       if (!m) continue;
       var name = line.slice(0, m.index).trim();
       var body = line.slice(m.index + 1).trim();
-      if (!body) continue;
+      if (!body || body === CHECK_PLACEHOLDER) continue;
       if ((stepNames || []).indexOf(name) !== -1) out.items.push({ step: name, text: body });
       else out.unmatched.push(line);
     }

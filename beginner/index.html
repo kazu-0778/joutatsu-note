@@ -114,7 +114,7 @@ input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet)
 <script src="logic.js"></script>
 <script>
 "use strict";
-const BN_VERSION="2026.12.04-5";
+const BN_VERSION="2026.12.04-6";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -145,7 +145,7 @@ async function shrink(file){
   const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
-  return await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));
+  return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.9));
 }
 
 const bnStore=(()=>{
@@ -300,7 +300,7 @@ function claudeBlockHTML(w){
 function importChecks(text){
   const w=editingWork();if(!w)return;
   const parsed=BN.parseChecksReply(text,(w.steps||[]).map(s=>s.name));
-  if(!parsed){toast("Claudeの返答をそのままコピーしてください");return}
+  if(!parsed||parsed.items.length+parsed.unmatched.length===0){toast("Claudeの返答をそのままコピーしてください");return}
   const count=n=>(n.steps||[]).reduce((a,s)=>a+(s.checks||[]).filter(k=>k.source==="ai").length,0);
   let added=0;
   mutateWork(x=>{const r=BN.applyAiChecks(x,parsed);added=count(r);x.steps=r.steps});
@@ -432,8 +432,8 @@ function beginDrawing(){
 }
 async function updateWip(fn){
   const cur=BN.currentWip(works);if(!cur)return;
-  const w=clone(cur);fn(w);await saveWork(w);
-  return w;
+  const w=clone(cur);fn(w);
+  return (await saveWork(w))?w:null;
 }
 const ACTIONS={
   startNew:startPick, newDraw:confirmNew,
@@ -466,8 +466,9 @@ const ACTIONS={
   delTask(el){return mutateWork(w=>{const s=stepOf(w,el.dataset.step);s.tasks=s.tasks.filter(k=>k.id!==el.dataset.id)})},
   async complete(el){
     const w=await updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=true;s.doneAt=BN.ymd(new Date())});
+    if(!w)return;
     showCheer();
-    if(w&&w.steps.every(s=>s.done))onAllStepsDone(w);
+    if(w.steps.every(s=>s.done))onAllStepsDone(w);
   },
   reflect(){const w=BN.currentWip(works);if(w)openReflect(w.id)},
   toRecords(){view={name:"records"};render()},
@@ -619,6 +620,8 @@ async function confirmImport(file){
           delete w.imageFile;
           const i=works.findIndex(x=>x.id===w.id);if(i>=0)works[i]=w;else works.push(w);
           await bnStore.save(w);n++;msg.textContent=`復元しています…（${n}/${recs.length}）`}
+        const cur=BN.currentWip(works);   // 復元で描きかけが2枚になっても1枚にそろえる
+        if(cur){const r=BN.resumeWork(works,cur.id,new Date());await saveWorks(r.save)}
         closeDlg();render();toast(`${n}件を復元しました${miss?`（画像${miss}枚は復元できませんでした）`:""}`);
       }catch(e){console.error(e);msg.textContent="途中で止まりました。もう一度お試しください。";btn.disabled=false}};
   });

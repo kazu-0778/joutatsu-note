@@ -263,6 +263,8 @@
 
 ### 10.1 目的
 
+「はじめてモード」は、画面に出る初心者モードの名前です。
+
 通常版は開始日・完成予定日から工程ごとの期日を割り振るため、初心者には「間に合わなかった」という記録が積み重なりやすくなります。そこで、時間を一切考えず、次の2つだけで描き進める別ページ「はじめてモード」を用意しました。詳しい設計は docs/superpowers/specs/2026-12-04-beginner-focus-steps-design.md にあります。
 
 - 1枚ごとに「今回意識するポイント」を1つ決める
@@ -276,14 +278,14 @@
 | --- | --- |
 | 公開URL | https://kazu-0778.github.io/joutatsu-note/beginner/ （main への push で通常版と一緒に反映） |
 | ファイル | beginner/index.html（画面）、logic.js（記録の作成・集計などの処理）、presets.js（分類ごとのポイントと確認チェックのデータ）、sw.js、manifest.webmanifest |
-| バージョン | BN_VERSION 2026.12.04-5（beginner/index.html）、キャッシュ名 joutatsu-note-beginner-v5（beginner/sw.js） |
+| バージョン | BN_VERSION 2026.12.04-6（beginner/index.html）、キャッシュ名 joutatsu-note-beginner-v6（beginner/sw.js） |
 | PWA | beginner/ 専用の Service Worker と manifest（スコープは beginner/ のみ）。オフラインでも開ける |
 
 ### 10.3 画面
 
 | 画面 | 主な要素 |
 | --- | --- |
-| ホーム（今の1枚） | 描きかけの絵を1枚だけ大きく表示。上部に今回のポイント、工程ごとの「できた」ボタン（押すと小さな演出とひとことの褒め言葉）、確認チェック、「工程を整える」「ここでふり返る」「新しく描く」「きろく」。描きかけがなければ「描きはじめる」。下に「これまでの絵」 |
+| ホーム（今の1枚） | 描きかけの絵を1枚だけ大きく表示。上部に今回のポイント、工程ごとの「○○を完了」ボタン（押すと小さな演出とひとことの褒め言葉）、確認チェック、「工程を整える」「ここでふり返る」「新しく描く」「きろく」。描きかけがなければ「描きはじめる」。下に「これまでの絵」 |
 | ポイントを選ぶ | 練習メニューの分類（スピード系を除く）→ 具体的なポイントを1つ。自分の言葉で書くことも、前回のポイントを「もう一度」選ぶこともできる。タイトル・テーマは任意 |
 | 工程の確認 | 工程の追加・名前変更・削除・並べ替え。ポイントに合わせた確認チェックがあらかじめ入る（追加・削除できる。チェックしなくても先へ進める）。設定で「Claudeを使っている」をオンにすると「Claudeでチェックを考える」が出る（claude.ai を相談文入りで開く／相談文をコピー／返答を貼り付けて取り込み）。AIなしでも使える |
 | ふり返り | 「今回のポイント、意識できた？」→ 意識できた／少しできた／今回はむずかしかった（どれでも前向きな言葉を返す）。ひとことメモと画像は任意。続けて「次もこのポイントで」「別のポイントにする」 |
@@ -299,7 +301,7 @@
 | --- | --- |
 | 保存先 | 端末内 IndexedDB「joutatsu-note-beginner」（通常版の「joutatsu-note」とは別） |
 | 設定の保存 | localStorage のキー bn-theme（表示）、bn-claude（Claude連携）、bn-lastbackup（最後のバックアップ日） |
-| 記録の形 | 通常版の記録（5.1）に合わせ、次を足す。status（wip／done）、paused（「ここまで」の印）、mode:"focus"（初心者モードの印）、focus（分類・ポイントの文章・自分で書いたか）、steps（工程名、完了、完了日、確認チェック〔文章・チェック済み・出どころ preset／ai／user〕）、focusReview（意識できた yes／少しできた some／むずかしかった hard、メモ、日）、completedAt |
+| 記録の形 | 通常版の記録（5.1）に合わせ、次を足す。status（wip／done）、paused（「ここまで」の印）、mode:"focus"（初心者モードの印）、focus（分類・ポイントの文章・自分で書いたか）、steps（工程名 name、完了 done、完了日 doneAt、確認チェック〔文章・チェック済み・出どころ preset／ai／user〕）、focusReview（result：意識できた yes／少しできた some／むずかしかった hard、memo：メモ、at：日）、completedAt |
 | 持たない項目 | start・due・hours・phases・review（点数）・reflection・nextChallenge |
 | バックアップ | 通常版と同じフォルダ構成のZIP。manifest の app が joutatsu-note-beginner。初心者ページは通常版のZIPを受け付けず、「上達ノート（通常版）のバックアップです」と知らせる |
 
