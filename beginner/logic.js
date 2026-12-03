@@ -104,8 +104,69 @@
     return r;
   }
 
+  var CHECKS_HEADER = "【上達ノート用チェック】";
+  function buildChecksPrompt(work) {
+    var f = work.focus || {};
+    var cat = P.categories[f.category];
+    var names = (work.steps || []).map(function (s) { return s.name; });
+    var lines = ["イラストの練習をしています。今回のポイントに合う、工程ごとのチェックを考えてください。", ""];
+    lines.push("今回のポイント：" + (f.text || ""));
+    if (cat) lines.push("ポイントの種類：" + cat.label);
+    lines.push("工程：" + names.join("、"), "");
+    lines.push("お願い");
+    lines.push("・工程ごとに1〜2個、チェックを出してください");
+    lines.push("・初心者向けのやさしい言葉で、「できた」と確かめられる形にしてください");
+    lines.push("・かかる長さや速さには触れないでください");
+    lines.push("・次の形式のコードブロック1つで答えてください（先頭行は見出し、以降は「工程名：チェック文」）", "");
+    lines.push("```", CHECKS_HEADER);
+    names.forEach(function (n) { lines.push(n + "：チェック文"); });
+    lines.push("```");
+    return lines.join("\n");
+  }
+  function parseChecksReply(text, stepNames) {
+    var lines = String(text || "").split(/\r?\n/);
+    var start = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf(CHECKS_HEADER) !== -1) { start = i; break; }
+    }
+    if (start < 0) return null;
+    var out = { items: [], unmatched: [] };
+    for (var j = start + 1; j < lines.length; j++) {
+      var line = lines[j].trim();
+      if (line.indexOf("```") === 0) break;
+      if (!line) continue;
+      var m = /[：:]/.exec(line);
+      if (!m) continue;
+      var name = line.slice(0, m.index).trim();
+      var body = line.slice(m.index + 1).trim();
+      if (!body) continue;
+      if ((stepNames || []).indexOf(name) !== -1) out.items.push({ step: name, text: body });
+      else out.unmatched.push(line);
+    }
+    return out;
+  }
+  function applyAiChecks(work, parsed) {
+    var c = copyWork(work, {}, new Date(0));
+    c.updatedAt = work.updatedAt;
+    if (work.updatedAt === undefined) delete c.updatedAt;
+    c.steps = (work.steps || []).map(function (s, idx) {
+      var kept = (s.checks || []).filter(function (k) { return k.source === "user"; })
+        .map(function (k) { return JSON.parse(JSON.stringify(k)); });
+      var added = [];
+      (parsed.items || []).forEach(function (it) { if (it.step === s.name) added.push(it.text); });
+      if (idx === 0) (parsed.unmatched || []).forEach(function (u) { added.push("その他：" + u); });
+      var step = JSON.parse(JSON.stringify(s));
+      step.checks = kept.concat(added.map(function (t) {
+        return { id: uid(), text: t, checked: false, source: "ai" };
+      }));
+      return step;
+    });
+    return c;
+  }
+
   var api = { DEFAULT_STEPS: DEFAULT_STEPS, uid: uid, ymd: ymd, presetChecks: presetChecks, newWork: newWork,
-    currentWip: currentWip, startWork: startWork, resumeWork: resumeWork, previousFocus: previousFocus, stats: stats };
+    currentWip: currentWip, startWork: startWork, resumeWork: resumeWork, previousFocus: previousFocus, stats: stats,
+    buildChecksPrompt: buildChecksPrompt, parseChecksReply: parseChecksReply, applyAiChecks: applyAiChecks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.BN = api;
 })(typeof window !== "undefined" ? window : globalThis);
