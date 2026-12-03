@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>上達ノート はじめてモード</title>
+<title>上達ノート 初心者モード</title>
 <meta name="description" content="ひとつのポイントに絞って、少しずつ描くための上達ノート">
 <meta name="theme-color" content="#EFEFEF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1E1E" media="(prefers-color-scheme: dark)">
@@ -11,7 +11,7 @@
 <link rel="icon" href="../icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="はじめてモード">
+<meta name="apple-mobile-web-app-title" content="初心者モード">
 <style>
 :root{
   --paper:#EFEFEF; --sheet:#FFFFFF; --ink:#1A1A1A; --ink-2:#666666; --rule:#D6D6D6;
@@ -98,10 +98,10 @@ input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet)
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><h1>上達ノート はじめてモード</h1></div>
+    <div class="brand"><h1><span style="white-space:nowrap">上達ノート</span> <span style="white-space:nowrap">初心者モード</span></h1></div>
     <div class="top-icons">
       <button class="icon" id="btnTheme" type="button" aria-label="ダークモードにする"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="themeIco" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
-      <button class="icon" id="btnSettings" type="button" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+      <button class="icon" id="btnSettings" type="button" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
   <main id="home"></main>
@@ -114,7 +114,7 @@ input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet)
 <script src="logic.js"></script>
 <script>
 "use strict";
-const BN_VERSION="2026.12.04-6";
+const BN_VERSION="2026.12.04-7";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -572,12 +572,12 @@ async function exportBackup(){
       recs.file(`${w.id}.json`,JSON.stringify(rec,null,2));n++;msg.textContent=`記録をまとめています…（${n}/${list.length}）`;
     }
     const d=BN.ymd(new Date());
-    root.file("このファイルについて.txt",`上達ノート（はじめてモード）のバックアップ
+    root.file("このファイルについて.txt",`上達ノート（初心者モード）のバックアップ
 書き出し日: ${d}
 記録: ${list.length}件
 
 「作品」フォルダに画像、「記録」フォルダに工程やふり返りの記録が入っています。
-はじめてモードの設定画面の「バックアップから復元」で読み込めます。
+初心者モードの設定画面の「バックアップから復元」で読み込めます。
 `);
     root.file("manifest.json",JSON.stringify({app:"joutatsu-note-beginner",format:1,exportedAt:new Date().toISOString(),count:list.length}));
     const blob=await zip.generateAsync({type:"blob",compression:"STORE"});

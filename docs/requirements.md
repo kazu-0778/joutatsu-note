@@ -138,7 +138,7 @@
 | 保存先とバックアップ | ダイアログ | この端末のみ／Googleドライブと連携（手順、連携中の状態）、バックアップの書き出し・復元 |
 | 確認（削除・復元・破棄） | ダイアログ／画面内 | 対象と件数、実行・取り消し |
 
-初心者向けの別ページ「はじめてモード」の画面は10章にまとめています。
+初心者向けの別ページ「初心者モード」の画面は10章にまとめています。
 
 ## 5. データ構成
 
@@ -263,9 +263,7 @@
 
 ### 10.1 目的
 
-「はじめてモード」は、画面に出る初心者モードの名前です。
-
-通常版は開始日・完成予定日から工程ごとの期日を割り振るため、初心者には「間に合わなかった」という記録が積み重なりやすくなります。そこで、時間を一切考えず、次の2つだけで描き進める別ページ「はじめてモード」を用意しました。詳しい設計は docs/superpowers/specs/2026-12-04-beginner-focus-steps-design.md にあります。
+通常版は開始日・完成予定日から工程ごとの期日を割り振るため、初心者には「間に合わなかった」という記録が積み重なりやすくなります。そこで、時間を一切考えず、次の2つだけで描き進める別ページ「初心者モード」を用意しました。詳しい設計は docs/superpowers/specs/2026-12-04-beginner-focus-steps-design.md にあります。
 
 - 1枚ごとに「今回意識するポイント」を1つ決める
 - 1枚の絵を小さな工程（ラフ・線画・着色・仕上げ）に分け、1つ終えるたびに達成感を味わう
@@ -278,7 +276,7 @@
 | --- | --- |
 | 公開URL | https://kazu-0778.github.io/joutatsu-note/beginner/ （main への push で通常版と一緒に反映） |
 | ファイル | beginner/index.html（画面）、logic.js（記録の作成・集計などの処理）、presets.js（分類ごとのポイントと確認チェックのデータ）、sw.js、manifest.webmanifest |
-| バージョン | BN_VERSION 2026.12.04-6（beginner/index.html）、キャッシュ名 joutatsu-note-beginner-v6（beginner/sw.js） |
+| バージョン | BN_VERSION 2026.12.04-7（beginner/index.html）、キャッシュ名 joutatsu-note-beginner-v7（beginner/sw.js） |
 | PWA | beginner/ 専用の Service Worker と manifest（スコープは beginner/ のみ）。オフラインでも開ける |
 
 ### 10.3 画面
