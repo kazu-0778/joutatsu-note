@@ -2,7 +2,7 @@
  * ページ（HTML・JS）は通信できるときは常に最新を取り、取れないときだけキャッシュを使う。
  * 今のアプリの sw.js と同じ方針。
  */
-const CACHE = "joutatsu-note-beginner-v3";
+const CACHE = "joutatsu-note-beginner-v4";
 const SHELL = ["./", "index.html", "logic.js", "presets.js", "manifest.webmanifest", "../icons/icon-192.png", "../icons/icon-512.png"];
 const EXTRA = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 

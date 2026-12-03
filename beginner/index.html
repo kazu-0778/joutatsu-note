@@ -113,7 +113,7 @@ input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet)
 <script src="logic.js"></script>
 <script>
 "use strict";
-const BN_VERSION="2026.12.04-3";
+const BN_VERSION="2026.12.04-4";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -256,7 +256,7 @@ function homeHTML(){
   if(!w)return `<section style="display:flex;flex-direction:column;gap:14px"><h2>今の1枚</h2><p class="muted">まだ描きかけの絵はありません。ポイントを1つ決めて、少しずつ描いてみましょう。</p>
     <div class="bn-row"><button class="btn primary" type="button" data-act="startNew">描きはじめる</button><button class="btn ghost" type="button" data-act="toRecords">きろく</button></div>${againButton()}</section>${pastHTML()}`;
   return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
-    ${(w.steps||[]).map(drawStepHTML).join("")}
+    ${(w.steps||[]).map(drawStepHTML).join("")}${claudeBlockHTML(w)}
     <div class="bn-row"><button class="btn" type="button" data-act="editSteps">工程を整える</button><button class="btn" type="button" data-act="reflect">ここでふり返る</button><button class="btn" type="button" data-act="newDraw">新しく描く</button><button class="btn ghost" type="button" data-act="toRecords">きろく</button></div></section>${pastHTML()}`;
 }
 
@@ -282,7 +282,29 @@ function pickHTML(){
 }
 
 /* ---- 工程の確認 ---- */
-function editingWork(){return view.draft||works.find(w=>w.id===view.workId)}
+function editingWork(){return view.draft||works.find(w=>w.id===view.workId)||(view.name==="home"?BN.currentWip(works):undefined)}
+/* ---- Claudeでチェックを考える（半自動）。取り込み口は importChecks だけ ---- */
+let useClaude=false; try{useClaude=localStorage.getItem("bn-claude")==="1"}catch(e){}
+function setUseClaude(on){useClaude=on;try{on?localStorage.setItem("bn-claude","1"):localStorage.removeItem("bn-claude")}catch(e){}render()}
+function claudeBlockHTML(w){
+  if(!useClaude||!w)return "";
+  const href="https://claude.ai/new?q="+encodeURIComponent(BN.buildChecksPrompt(w));
+  return `<div class="bn-card" id="claudeBlock"><span class="label">Claudeでチェックを考える</span>
+    <p class="hint">Claudeに相談して、工程ごとの確認チェックを考えてもらえます。返ってきた内容をコピーして、ここに貼り付けてください。</p>
+    <div class="bn-row"><a class="btn" id="claudeLink" href="${esc(href)}" target="_blank" rel="noopener">Claudeでチェックを考える</a><button class="btn" type="button" data-act="copyPrompt">相談文をコピー</button><button class="btn" type="button" data-act="pasteChecks">コピーした内容を貼り付け</button></div>
+    <textarea id="claudeTxt" rows="5" aria-label="Claudeの返答" placeholder="【上達ノート用チェック】\nラフ：…"></textarea>
+    <div class="bn-row"><button class="btn primary" type="button" data-act="importText">取り込む</button></div></div>`;
+}
+/* 返答の文章を読み取ってチェックに反映する（将来の自動化ではここを差し替える） */
+function importChecks(text){
+  const w=editingWork();if(!w)return;
+  const parsed=BN.parseChecksReply(text,(w.steps||[]).map(s=>s.name));
+  if(!parsed){toast("Claudeの返答をそのままコピーしてください");return}
+  const count=n=>(n.steps||[]).reduce((a,s)=>a+(s.checks||[]).filter(k=>k.source==="ai").length,0);
+  let added=0;
+  mutateWork(x=>{const r=BN.applyAiChecks(x,parsed);added=count(r);x.steps=r.steps});
+  toast(`チェックを${added}個、入れました`);
+}
 function stepEditHTML(s,i,n){
   const sid=esc(s.id);
   const checks=(s.checks||[]).map(k=>`<div class="bn-row"><span style="flex:1">${esc(k.text)}</span><button class="btn sm ghost" type="button" data-act="delCheck" data-step="${sid}" data-id="${esc(k.id)}">消す</button></div>`).join("");
@@ -308,7 +330,7 @@ function stepsHTML(){
   const main=view.draft?`<button class="btn primary" type="button" data-act="begin">この工程で描く</button>`:`<button class="btn primary" type="button" data-act="toHome">できた</button>`;
   return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
     <h2>工程の確認</h2><p class="muted">工程はあとから変えられます。確認チェックは、つけなくても先へ進めます。</p>
-    ${cards}${empty}${msg}
+    ${cards}${empty}${claudeBlockHTML(w)}${msg}
     <div class="bn-row grow"><input type="text" id="newStepName" placeholder="工程を足す" aria-label="工程の名前"><button class="btn" type="button" data-act="addStep">工程を足す</button></div>
     <div class="bn-row">${view.draft?`<button class="btn ghost" type="button" data-act="toPick">ポイントを選びなおす</button>`:""}${main}</div></section>`;
 }
@@ -475,6 +497,16 @@ const ACTIONS={
     closeDlg();view={name:"home"};
     await saveWorks(r.save);
   },
+  copyPrompt(){
+    const w=editingWork();if(!w)return;const t=BN.buildChecksPrompt(w);
+    const ok=()=>toast("相談文をコピーしました。Claudeに貼り付けてください"),ng=()=>toast("コピーできませんでした");
+    if(!navigator.clipboard||!navigator.clipboard.writeText){ng();return}
+    navigator.clipboard.writeText(t).then(ok).catch(ng)},
+  pasteChecks(){
+    const fb=()=>{toast("欄を長押しして「ペースト」してください");const t=$("claudeTxt");t&&t.focus()};
+    if(!navigator.clipboard||!navigator.clipboard.readText){fb();return}
+    navigator.clipboard.readText().then(t=>importChecks(t)).catch(fb)},
+  importText(){const t=$("claudeTxt");importChecks(t?t.value:"")},
   undo(el){return updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=false;delete s.doneAt})}
 };
 function onActClick(e){
@@ -509,10 +541,11 @@ function openSettings(){
   openDlg(`${head("設定")}
   <div class="dlg-body">
     <div><span class="label">見た目</span><div style="margin-top:6px"><button class="btn" type="button" id="sTheme">${isDark()?"ライトモードにする":"ダークモードにする"}</button></div></div>
+    <div><label class="bn-check"><input type="checkbox" id="sClaude"${useClaude?" checked":""}><span>Claudeを使っている</span></label><p class="hint">オンにすると、工程の画面に「Claudeでチェックを考える」が出ます。</p></div>
     <p class="hint">この画面の記録は、この端末の中だけに保存されます。</p>
   </div>
   <div class="dlg-foot"><span class="hint" style="margin-right:auto;align-self:center">バージョン ${BN_VERSION}</span><button class="btn" type="button" data-close>閉じる</button></div>`,
-  ()=>{$("sTheme").onclick=()=>{setTheme(isDark()?"light":"dark");$("sTheme").textContent=isDark()?"ライトモードにする":"ダークモードにする"}});
+  ()=>{$("sClaude").onchange=e=>setUseClaude(e.target.checked);$("sTheme").onclick=()=>{setTheme(isDark()?"light":"dark");$("sTheme").textContent=isDark()?"ライトモードにする":"ダークモードにする"}});
 }
 
 $("btnTheme").onclick=()=>setTheme(isDark()?"light":"dark");
