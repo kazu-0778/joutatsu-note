@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>上達ノート はじめてモード</title>
+<meta name="description" content="ひとつのポイントに絞って、少しずつ描くための上達ノート">
+<meta name="theme-color" content="#EFEFEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1E1E" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="はじめてモード">
+<style>
+:root{
+  --paper:#EFEFEF; --sheet:#FFFFFF; --ink:#1A1A1A; --ink-2:#666666; --rule:#D6D6D6;
+  --accent:#3F51C4; --accent-soft:#E6E6E6; --on-accent:#FFFFFF;
+  --warn:#C2410C; --warn-soft:#FDEBDD; --ok:#1F8A5B; --ok-soft:#DDF3E8;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1E1E1E; --sheet:#282828; --ink:#ECECEC; --ink-2:#A0A0A0; --rule:#3C3C3C;
+  --accent:#8F9DF5; --accent-soft:#363636; --on-accent:#121212;
+  --warn:#FB9A64; --warn-soft:#3A2418; --ok:#5CD39A; --ok-soft:#17332A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#1E1E1E; --sheet:#282828; --ink:#ECECEC; --ink-2:#A0A0A0; --rule:#3C3C3C;
+  --accent:#8F9DF5; --accent-soft:#363636; --on-accent:#121212;
+  --warn:#FB9A64; --warn-soft:#3A2418; --ok:#5CD39A; --ok-soft:#17332A; color-scheme:dark}
+
+*{box-sizing:border-box}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+html{background:var(--paper)}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted,.hint{color:var(--ink-2)}
+.hint{font-size:13px}
+.label{font-size:12px;letter-spacing:.08em;color:var(--ink-2);font-weight:500}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.brand h1{font-weight:700;font-size:24px;letter-spacing:.02em}
+.top-icons{display:flex;gap:2px}
+.btn{border:1.5px solid var(--ink);background:var(--sheet);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.btn.sm{padding:4px 12px;font-size:13px}
+.icon{position:relative;width:36px;height:36px;border:none;border-radius:999px;background:transparent;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon:hover{background:var(--accent-soft);color:var(--ink)}
+
+dialog{border:none;border-radius:14px;padding:0;background:var(--sheet);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(10,12,20,.55)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--rule)}
+.dlg-head h3{font-size:18px}
+.dlg-body{padding:20px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:22px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:999px;font-size:14px;z-index:50;display:flex;align-items:center;gap:12px}
+.toast button{border:none;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>上達ノート はじめてモード</h1></div>
+    <div class="top-icons">
+      <button class="icon" id="btnTheme" type="button" aria-label="ダークモードにする"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="themeIco" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button class="icon" id="btnSettings" type="button" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    </div>
+  </header>
+  <main id="home"></main>
+</div>
+<span id="bnVersionProbe" hidden></span>
+<dialog id="dlg"><div class="dlg" id="dlgInner"></div></dialog>
+
+<script src="presets.js"></script>
+<script src="logic.js"></script>
+<script>
+"use strict";
+const BN_VERSION="2026.12.04-1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ テーマ（今のアプリと同じしくみ。保存先だけ bn-theme） ============ */
+const hostTheme=document.documentElement.getAttribute("data-theme");
+let themePref="auto"; try{themePref=localStorage.getItem("bn-theme")||"auto"}catch(e){}
+const isDark=()=>{const a=document.documentElement.getAttribute("data-theme");return a?a==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
+function applyTheme(){const r=document.documentElement;
+  if(themePref==="auto"){hostTheme?r.setAttribute("data-theme",hostTheme):r.removeAttribute("data-theme")}else r.setAttribute("data-theme",themePref);
+  const d=isDark(),b=document.getElementById("btnTheme"),ic=document.getElementById("themeIco");
+  if(b){b.setAttribute("aria-label",d?"ライトモードにする":"ダークモードにする");
+    ic.setAttribute("d",d?"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z":"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")}}
+function setTheme(v){themePref=v;try{localStorage.setItem("bn-theme",v)}catch(e){}applyTheme()}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+applyTheme();
+
+/* ============ ストレージ（今のアプリとは別のデータベース） ============ */
+async function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("joutatsu-note-beginner",1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore("works");r.result.createObjectStore("images")};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idbReq(db,name,mode,fn){return new Promise((res,rej)=>{const tx=db.transaction(name,mode);const r=fn(tx.objectStore(name));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+
+/* 画像を長辺2400pxに縮小して容量を節約（今のアプリと同じ） */
+async function shrink(file){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  const bmp=await createImageBitmap(file); const max=2400;
+  if(Math.max(bmp.width,bmp.height)<=max&&file.size<4e6) return file;
+  const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));
+}
+
+const bnStore=(()=>{
+  let dbp=null; const urls=new Map();
+  const db=()=>dbp||(dbp=idbOpen());
+  return {
+    async load(){const d=await db();return (await idbReq(d,"works","readonly",s=>s.getAll()))||[]},
+    async save(w){const d=await db();return idbReq(d,"works","readwrite",s=>s.put(w,w.id))},
+    async remove(id){const d=await db();return idbReq(d,"works","readwrite",s=>s.delete(id))},
+    async putImage(blob){const d=await db();const id=BN.uid();await idbReq(d,"images","readwrite",s=>s.put(blob,id));urls.set(id,URL.createObjectURL(blob));return id},
+    async getImage(id){const d=await db();return idbReq(d,"images","readonly",s=>s.get(id))},
+    imageURL(id){ // 保存直後、または loadImageURL で取り出し済みの画像の URL を返す（同じ画像は同じ URL）
+      return urls.get(id)||"";
+    },
+    async loadImageURL(id){if(urls.has(id))return urls.get(id);const b=await this.getImage(id);if(!b)return "";const u=URL.createObjectURL(b);urls.set(id,u);return u}
+  };
+})();
+
+/* ============ ダイアログ・お知らせ（今のアプリと同じ名前・使い方） ============ */
+const dlg=$("dlg");
+let lockY=0;
+function lockScroll(){if(document.body.style.position==="fixed")return;lockY=window.scrollY;const b=document.body.style;b.position="fixed";b.top=`-${lockY}px`;b.left="0";b.right="0";document.documentElement.style.overflow="hidden"}
+function unlockScroll(){if(document.body.style.position!=="fixed")return;const b=document.body.style;b.position=b.top=b.left=b.right="";document.documentElement.style.overflow="";const y=lockY;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}
+dlg.addEventListener("close",unlockScroll);
+function openDlg(html,onMount){
+  $("dlgInner").innerHTML=html;if(!dlg.open){lockScroll();dlg.showModal()}onMount&&onMount();const b=$("dlgInner").querySelector(".dlg-body");if(b)b.scrollTop=0}
+function closeDlg(){dlg.close()}
+dlg.addEventListener("click",e=>{if(e.target===dlg)closeDlg()});
+const head=t=>`<div class="dlg-head"><h3>${t}</h3><button class="btn ghost sm" type="button" data-close>閉じる</button></div>`;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-close]");if(t&&dlg.contains(t))closeDlg()});
+
+let toastT; function toast(msg,action){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}
+  t.textContent=msg;if(action){const b=document.createElement("button");b.type="button";b.textContent=action.label;b.onclick=()=>{t.hidden=true;action.run()};t.appendChild(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,action?6000:2600)}
+
+/* ============ 画面 ============ */
+let works=[];
+function render(){
+  /* ホーム。中身は後の作業で作る */
+  $("home").innerHTML=`<p class="muted">ここに、いまの絵と、これまでの絵が並びます。</p>`;
+}
+
+function openSettings(){
+  openDlg(`${head("設定")}
+  <div class="dlg-body">
+    <div><span class="label">見た目</span><div style="margin-top:6px"><button class="btn" type="button" id="sTheme">${isDark()?"ライトモードにする":"ダークモードにする"}</button></div></div>
+    <p class="hint">この画面の記録は、この端末の中だけに保存されます。</p>
+  </div>
+  <div class="dlg-foot"><span class="hint" style="margin-right:auto;align-self:center">バージョン ${BN_VERSION}</span><button class="btn" type="button" data-close>閉じる</button></div>`,
+  ()=>{$("sTheme").onclick=()=>{setTheme(isDark()?"light":"dark");$("sTheme").textContent=isDark()?"ライトモードにする":"ダークモードにする"}});
+}
+
+$("btnTheme").onclick=()=>setTheme(isDark()?"light":"dark");
+$("btnSettings").onclick=openSettings;
+
+(async()=>{
+  try{works=await bnStore.load()}catch(e){toast("記録を読み込めませんでした。もう一度開いてみてください")}
+  render();
+  $("bnVersionProbe").textContent=BN_VERSION;
+})();
+
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
