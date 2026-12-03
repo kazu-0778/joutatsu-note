@@ -18,7 +18,7 @@
 - 動作確認：`python3 -m http.server` ＋ Playwright。ドライブ同期は偽のドライブAPIを route で立てて2台分を確認する
 - テスト用ファイルをリポジトリ内に作らない（スクラッチパッドを使う）
 - 出力する Excel・Word のフォントは游ゴシック
-- 初心者ページ（`beginner/`）を変えたら `beginner/index.html` の `BN_VERSION` と `beginner/sw.js` の `CACHE` 名を上げる（通常版とは別に管理。現在 BN_VERSION 2026.12.04-6 / `joutatsu-note-beginner-v6`）
+- 初心者ページ（`beginner/`）を変えたら `beginner/index.html` の `BN_VERSION` と `beginner/sw.js` の `CACHE` 名を上げる（通常版とは別に管理。現在 BN_VERSION 2026.12.04-7 / `joutatsu-note-beginner-v7`）
 - 仕様を変えたら `docs/requirements.md` も更新する
 
 ## 次の候補（ユーザーと相談して決める）
