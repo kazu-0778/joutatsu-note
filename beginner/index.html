@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>上達ノート はじめてモード</title>
+<meta name="description" content="ひとつのポイントに絞って、少しずつ描くための上達ノート">
+<meta name="theme-color" content="#EFEFEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1E1E" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="はじめてモード">
+<style>
+:root{
+  --paper:#EFEFEF; --sheet:#FFFFFF; --ink:#1A1A1A; --ink-2:#666666; --rule:#D6D6D6;
+  --accent:#3F51C4; --accent-soft:#E6E6E6; --on-accent:#FFFFFF;
+  --warn:#C2410C; --warn-soft:#FDEBDD; --ok:#1F8A5B; --ok-soft:#DDF3E8;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1E1E1E; --sheet:#282828; --ink:#ECECEC; --ink-2:#A0A0A0; --rule:#3C3C3C;
+  --accent:#8F9DF5; --accent-soft:#363636; --on-accent:#121212;
+  --warn:#FB9A64; --warn-soft:#3A2418; --ok:#5CD39A; --ok-soft:#17332A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#1E1E1E; --sheet:#282828; --ink:#ECECEC; --ink-2:#A0A0A0; --rule:#3C3C3C;
+  --accent:#8F9DF5; --accent-soft:#363636; --on-accent:#121212;
+  --warn:#FB9A64; --warn-soft:#3A2418; --ok:#5CD39A; --ok-soft:#17332A; color-scheme:dark}
+
+*{box-sizing:border-box}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+html{background:var(--paper)}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted,.hint{color:var(--ink-2)}
+.hint{font-size:13px}
+.label{font-size:12px;letter-spacing:.08em;color:var(--ink-2);font-weight:500}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.brand h1{font-weight:700;font-size:24px;letter-spacing:.02em}
+.top-icons{display:flex;gap:2px}
+.btn{border:1.5px solid var(--ink);background:var(--sheet);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.btn.sm{padding:4px 12px;font-size:13px}
+.icon{position:relative;width:36px;height:36px;border:none;border-radius:999px;background:transparent;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon:hover{background:var(--accent-soft);color:var(--ink)}
+
+dialog{border:none;border-radius:14px;padding:0;background:var(--sheet);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(10,12,20,.55)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--rule)}
+.dlg-head h3{font-size:18px}
+.dlg-body{padding:20px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:22px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:999px;font-size:14px;z-index:50;display:flex;align-items:center;gap:12px}
+.toast button{border:none;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0}
+
+/* ---- 描くための画面 ---- */
+.bn-focus{background:var(--accent-soft);border-left:5px solid var(--accent);border-radius:var(--r);padding:12px 16px}
+.bn-focus .label{display:block}
+.bn-focus strong{font-size:18px}
+.bn-card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.bn-card.done{background:var(--ok-soft);border-color:var(--ok)}
+.bn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bn-row.grow>input[type=text]{flex:1;min-width:140px}
+.bn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bn-choice{border:1.5px solid var(--rule);background:var(--sheet);border-radius:var(--r);padding:12px;text-align:left;cursor:pointer}
+.bn-choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+.bn-choice .hint{display:block}
+.bn-check{display:flex;gap:8px;align-items:flex-start}
+.bn-check input{margin-top:6px;width:18px;height:18px}
+.bn-tick{color:var(--ok);font-weight:700;display:inline-block;animation:bn-pop .4s ease-out}
+.bn-cheer{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:14px 28px;border-radius:999px;font-size:20px;font-weight:700;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.25);animation:bn-pop .5s ease-out;pointer-events:none}
+.bn-badge{font-size:12px;border:1px solid var(--rule);border-radius:999px;padding:1px 10px;color:var(--ink-2)}
+.bn-warn{color:var(--warn);font-size:14px}
+input[type=text],textarea{border:1.5px solid var(--rule);background:var(--sheet);border-radius:8px;padding:6px 10px;width:100%}
+@keyframes bn-pop{0%{transform:translateX(-50%) scale(.7);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.bn-tick{animation-name:bn-pop-s}
+@keyframes bn-pop-s{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){.bn-cheer,.bn-tick{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>上達ノート はじめてモード</h1></div>
+    <div class="top-icons">
+      <button class="icon" id="btnTheme" type="button" aria-label="ダークモードにする"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="themeIco" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button class="icon" id="btnSettings" type="button" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    </div>
+  </header>
+  <main id="home"></main>
+</div>
+<span id="bnVersionProbe" hidden></span>
+<dialog id="dlg"><div class="dlg" id="dlgInner"></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="presets.js"></script>
+<script src="logic.js"></script>
+<script>
+"use strict";
+const BN_VERSION="2026.12.04-6";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ テーマ（今のアプリと同じしくみ。保存先だけ bn-theme） ============ */
+const hostTheme=document.documentElement.getAttribute("data-theme");
+let themePref="auto"; try{themePref=localStorage.getItem("bn-theme")||"auto"}catch(e){}
+const isDark=()=>{const a=document.documentElement.getAttribute("data-theme");return a?a==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
+function applyTheme(){const r=document.documentElement;
+  if(themePref==="auto"){hostTheme?r.setAttribute("data-theme",hostTheme):r.removeAttribute("data-theme")}else r.setAttribute("data-theme",themePref);
+  const d=isDark(),b=document.getElementById("btnTheme"),ic=document.getElementById("themeIco");
+  if(b){b.setAttribute("aria-label",d?"ライトモードにする":"ダークモードにする");
+    ic.setAttribute("d",d?"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z":"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")}}
+function setTheme(v){themePref=v;try{localStorage.setItem("bn-theme",v)}catch(e){}applyTheme()}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+applyTheme();
+
+/* ============ ストレージ（今のアプリとは別のデータベース） ============ */
+async function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("joutatsu-note-beginner",1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore("works");r.result.createObjectStore("images")};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idbReq(db,name,mode,fn){return new Promise((res,rej)=>{const tx=db.transaction(name,mode);const r=fn(tx.objectStore(name));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+
+/* 画像を長辺2400pxに縮小して容量を節約（今のアプリと同じ） */
+async function shrink(file){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  const bmp=await createImageBitmap(file); const max=2400;
+  if(Math.max(bmp.width,bmp.height)<=max&&file.size<4e6) return file;
+  const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.9));
+}
+
+const bnStore=(()=>{
+  let dbp=null; const urls=new Map();
+  const db=()=>dbp||(dbp=idbOpen());
+  return {
+    async load(){const d=await db();return (await idbReq(d,"works","readonly",s=>s.getAll()))||[]},
+    async save(w){const d=await db();return idbReq(d,"works","readwrite",s=>s.put(w,w.id))},
+    async remove(id){const d=await db();return idbReq(d,"works","readwrite",s=>s.delete(id))},
+    async putImage(blob){blob=await shrink(blob);const d=await db();const id=BN.uid();await idbReq(d,"images","readwrite",s=>s.put(blob,id));urls.set(id,URL.createObjectURL(blob));return id},
+    async getImage(id){const d=await db();return idbReq(d,"images","readonly",s=>s.get(id))},
+    imageURL(id){ // 前の回に保存した画像は、先に await bnStore.loadImageURL(id) が必要
+      // 保存直後、または loadImageURL で取り出し済みの画像の URL を返す（同じ画像は同じ URL）
+      return urls.get(id)||"";
+    },
+    async loadImageURL(id){if(urls.has(id))return urls.get(id);const b=await this.getImage(id);if(!b)return "";const u=URL.createObjectURL(b);urls.set(id,u);return u}
+  };
+})();
+
+/* ============ ダイアログ・お知らせ（今のアプリと同じ名前・使い方） ============ */
+const dlg=$("dlg");
+let lockY=0;
+function lockScroll(){if(document.body.style.position==="fixed")return;lockY=window.scrollY;const b=document.body.style;b.position="fixed";b.top=`-${lockY}px`;b.left="0";b.right="0";document.documentElement.style.overflow="hidden"}
+function unlockScroll(){if(document.body.style.position!=="fixed")return;const b=document.body.style;b.position=b.top=b.left=b.right="";document.documentElement.style.overflow="";const y=lockY;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}
+dlg.addEventListener("close",unlockScroll);
+function openDlg(html,onMount){
+  $("dlgInner").innerHTML=html;if(!dlg.open){lockScroll();dlg.showModal()}onMount&&onMount();const b=$("dlgInner").querySelector(".dlg-body");if(b)b.scrollTop=0}
+function closeDlg(){dlg.close()}
+dlg.addEventListener("click",e=>{if(e.target===dlg)closeDlg()});
+const head=t=>`<div class="dlg-head"><h3>${t}</h3><button class="btn ghost sm" type="button" data-close>閉じる</button></div>`;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-close]");if(t&&dlg.contains(t))closeDlg()});
+
+let toastT; function toast(msg,action){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}
+  t.textContent=msg;if(action){const b=document.createElement("button");b.type="button";b.textContent=action.label;b.onclick=()=>{t.hidden=true;action.run()};t.appendChild(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,action?6000:2600)}
+
+/* ============ 画面 ============ */
+let works=[];
+let view={name:"home"};  // home | pick | steps
+const PRAISE=["いいね、1つ進みました！","ここまで描けました。すてき！","ひとつ形になりましたね","その調子です！","じょうずに進んでいます","よくがんばりました！"];
+const pickPraise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const isWipWork=w=>w.status==="wip"&&!w.paused;
+
+/* 保存はここ1か所：更新日時を付けて保存し、works を更新して描き直す */
+async function saveWorks(list){
+  const stamp=new Date().toISOString();
+  for(const w of list){
+    w.updatedAt=stamp;
+    const i=works.findIndex(x=>x.id===w.id);   // 先に画面側の記録を更新（続けて操作しても取りこぼさない）
+    if(i>=0)works[i]=w;else works.push(w);
+  }
+  let ok=true;
+  try{for(const w of list)await bnStore.save(w)}catch(e){ok=false;toast("保存できませんでした。もう一度お試しください")}
+  render();
+  return ok;
+}
+const saveWork=w=>saveWorks([w]);
+
+/* 全部の工程が終わったとき：ふり返りを開く */
+function onAllStepsDone(work){openReflect(work.id)}
+
+function showCheer(){
+  const old=document.querySelector(".bn-cheer");if(old)old.remove();
+  const d=document.createElement("div");d.className="bn-cheer";d.setAttribute("role","status");d.textContent=pickPraise();
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2000);
+}
+
+function render(){
+  const h=$("home");
+  if(view.name==="pick")h.innerHTML=pickHTML();
+  else if(view.name==="steps")h.innerHTML=stepsHTML();
+  else if(view.name==="reflect")h.innerHTML=reflectHTML();
+  else if(view.name==="reflected")h.innerHTML=reflectedHTML();
+  else if(view.name==="records"){h.innerHTML=recordsHTML();loadThumbs()}
+  else h.innerHTML=homeHTML();
+}
+
+/* ---- ホーム（今の1枚） ---- */
+function focusBanner(w){
+  return `<div class="bn-focus"><span class="label">今回のポイント</span><strong>${esc(w.focus.text)}</strong>${w.title?`<div class="hint">${esc(w.title)}</div>`:""}</div>`;
+}
+function againButton(){
+  const pf=BN.previousFocus(works);
+  if(!pf||!pf.text)return "";
+  return `<button class="btn bn-again" type="button" data-act="again"><span>${esc(pf.text)}</span> <span class="hint">前回のポイントでもう一度</span></button>`;
+}
+function checksDrawHTML(s){
+  const c=(s.checks||[]).map(k=>`<label class="bn-check"><input type="checkbox" data-act="toggleCheck" data-step="${esc(s.id)}" data-id="${esc(k.id)}"${k.checked?" checked":""}><span>${esc(k.text)}</span></label>`).join("");
+  const t=(s.tasks||[]).map(k=>`<label class="bn-check"><input type="checkbox" data-act="toggleTask" data-step="${esc(s.id)}" data-id="${esc(k.id)}"${k.done?" checked":""}><span>${esc(k.text)}</span></label>`).join("");
+  return c+t;
+}
+function drawStepHTML(s){
+  if(s.done)return `<div class="bn-card done" data-step-card="${esc(s.id)}"><div class="bn-row"><span class="bn-tick bn-mark" aria-hidden="true">✓</span><strong>${esc(s.name)}</strong><span class="hint">できました</span><button class="btn sm ghost" type="button" data-act="undo" data-step="${esc(s.id)}">元に戻す</button></div></div>`;
+  return `<div class="bn-card" data-step-card="${esc(s.id)}"><strong>${esc(s.name)}</strong>${checksDrawHTML(s)}<div class="bn-row"><button class="btn primary" type="button" data-act="complete" data-step="${esc(s.id)}">${esc(s.name)}を完了</button></div></div>`;
+}
+function pastHTML(){
+  const past=works.filter(w=>!isWipWork(w)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if(!past.length)return "";
+  const rows=past.map(w=>{
+    const n=(w.steps||[]).filter(s=>s.done).length;
+    const badge=w.status==="done"?"できあがり":"ここまで";
+    return `<div class="bn-card"><div class="bn-row"><span class="bn-badge">${badge}</span><strong>${esc(w.focus&&w.focus.text)}</strong></div><div class="hint">${n} 個の工程ができました</div></div>`;
+  }).join("");
+  return `<section><h2>これまでの絵</h2><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${rows}</div></section>`;
+}
+function homeHTML(){
+  const w=BN.currentWip(works);
+  if(!w)return `<section style="display:flex;flex-direction:column;gap:14px"><h2>今の1枚</h2><p class="muted">まだ描きかけの絵はありません。ポイントを1つ決めて、少しずつ描いてみましょう。</p>
+    <div class="bn-row"><button class="btn primary" type="button" data-act="startNew">描きはじめる</button><button class="btn ghost" type="button" data-act="toRecords">きろく</button></div>${againButton()}</section>${pastHTML()}`;
+  return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
+    ${(w.steps||[]).map(drawStepHTML).join("")}${claudeBlockHTML(w)}
+    <div class="bn-row"><button class="btn" type="button" data-act="editSteps">工程を整える</button><button class="btn" type="button" data-act="reflect">ここでふり返る</button><button class="btn" type="button" data-act="newDraw">新しく描く</button><button class="btn ghost" type="button" data-act="toRecords">きろく</button></div></section>${pastHTML()}`;
+}
+
+/* ---- ポイントを選ぶ ---- */
+function pickHTML(){
+  const P=window.BN_PRESETS.categories;
+  const title=`<div><label class="label" for="pickTitle">タイトル（なくてもOK）</label><input type="text" id="pickTitle" value="${esc(view.title||"")}" data-act="pickTitle"></div>`;
+  const back=`<button class="btn ghost sm" type="button" data-act="toHome">もどる</button>`;
+  if(view.custom)return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row">${back}<h2>自分の言葉で書く</h2></div>
+    <textarea id="pickCustom" rows="3" placeholder="今回、意識したいことを書いてください" data-act="pickCustom">${esc(view.customText||"")}</textarea>
+    <p class="bn-warn" id="pickWarn" hidden>ポイントを書いてから進んでください</p>${title}
+    <div class="bn-row"><button class="btn primary" type="button" data-act="customNext">つぎへ</button></div></section>`;
+  if(view.cat){
+    const c=P[view.cat];
+    const pts=c.points.map((p,i)=>`<button class="bn-choice" type="button" data-act="pickPoint" data-i="${i}">${esc(p.text)}</button>`).join("");
+    return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row"><button class="btn ghost sm" type="button" data-act="toCats">もどる</button><h2>${esc(c.label)}</h2></div>
+      <p class="muted">今回、意識するポイントを1つ選んでください。</p><div style="display:flex;flex-direction:column;gap:8px">${pts}</div>${title}</section>`;
+  }
+  const cats=Object.keys(P).map(k=>`<button class="bn-choice" type="button" data-act="pickCat" data-cat="${esc(k)}">${esc(P[k].label)}</button>`).join("");
+  return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row">${back}<h2>ポイントを選ぶ</h2></div>
+    <p class="muted">どんなことを意識して描きますか？</p>${againButton()}<div class="bn-grid">${cats}</div>
+    <div class="bn-row"><button class="btn" type="button" data-act="pickCustomMode">自分の言葉で書く</button></div>${title}</section>`;
+}
+
+/* ---- 工程の確認 ---- */
+function editingWork(){return view.draft||works.find(w=>w.id===view.workId)||(view.name==="home"?BN.currentWip(works):undefined)}
+/* ---- Claudeでチェックを考える（半自動）。取り込み口は importChecks だけ ---- */
+let useClaude=false; try{useClaude=localStorage.getItem("bn-claude")==="1"}catch(e){}
+function setUseClaude(on){useClaude=on;try{on?localStorage.setItem("bn-claude","1"):localStorage.removeItem("bn-claude")}catch(e){}render()}
+function claudeBlockHTML(w){
+  if(!useClaude||!w)return "";
+  const href="https://claude.ai/new?q="+encodeURIComponent(BN.buildChecksPrompt(w));
+  return `<div class="bn-card" id="claudeBlock"><span class="label">Claudeでチェックを考える</span>
+    <p class="hint">Claudeに相談して、工程ごとの確認チェックを考えてもらえます。返ってきた内容をコピーして、ここに貼り付けてください。</p>
+    <div class="bn-row"><a class="btn" id="claudeLink" href="${esc(href)}" target="_blank" rel="noopener">Claudeでチェックを考える</a><button class="btn" type="button" data-act="copyPrompt">相談文をコピー</button><button class="btn" type="button" data-act="pasteChecks">コピーした内容を貼り付け</button></div>
+    <textarea id="claudeTxt" rows="5" aria-label="Claudeの返答" placeholder="【上達ノート用チェック】\nラフ：…"></textarea>
+    <div class="bn-row"><button class="btn primary" type="button" data-act="importText">取り込む</button></div></div>`;
+}
+/* 返答の文章を読み取ってチェックに反映する（将来の自動化ではここを差し替える） */
+function importChecks(text){
+  const w=editingWork();if(!w)return;
+  const parsed=BN.parseChecksReply(text,(w.steps||[]).map(s=>s.name));
+  if(!parsed||parsed.items.length+parsed.unmatched.length===0){toast("Claudeの返答をそのままコピーしてください");return}
+  const count=n=>(n.steps||[]).reduce((a,s)=>a+(s.checks||[]).filter(k=>k.source==="ai").length,0);
+  let added=0;
+  mutateWork(x=>{const r=BN.applyAiChecks(x,parsed);added=count(r);x.steps=r.steps});
+  toast(`チェックを${added}個、入れました`);
+}
+function stepEditHTML(s,i,n){
+  const sid=esc(s.id);
+  const checks=(s.checks||[]).map(k=>`<div class="bn-row"><span style="flex:1">${esc(k.text)}</span><button class="btn sm ghost" type="button" data-act="delCheck" data-step="${sid}" data-id="${esc(k.id)}">消す</button></div>`).join("");
+  const tasks=(s.tasks||[]).map(k=>`<div class="bn-row"><span style="flex:1">${esc(k.text)}</span><button class="btn sm ghost" type="button" data-act="delTask" data-step="${sid}" data-id="${esc(k.id)}">消す</button></div>`).join("");
+  return `<div class="bn-card" data-step-card="${sid}">
+    <span class="label">工程 ${i+1}：${esc(s.name)}</span>
+    <div class="bn-row grow"><input type="text" class="bn-stepname" data-act="rename" data-step="${sid}" value="${esc(s.name)}" aria-label="工程の名前">
+      <button class="btn sm" type="button" data-act="up" data-step="${sid}"${i===0?" disabled":""} aria-label="上へ">↑</button>
+      <button class="btn sm" type="button" data-act="down" data-step="${sid}"${i===n-1?" disabled":""} aria-label="下へ">↓</button>
+      <button class="btn sm danger" type="button" data-act="delStep" data-step="${sid}">削除</button></div>
+    <div><span class="label">確認チェック</span>${checks||`<div class="hint">まだありません</div>`}
+      <div class="bn-row grow" style="margin-top:6px"><input type="text" class="bn-newcheck" placeholder="確認したいことを足す" aria-label="確認チェックを足す"><button class="btn sm" type="button" data-act="addCheck" data-step="${sid}">足す</button></div></div>
+    <div><span class="label">小さな作業</span>${tasks||`<div class="hint">必要なときだけ足せます</div>`}
+      <div class="bn-row grow" style="margin-top:6px"><input type="text" class="bn-newtask" placeholder="小さな作業を足す" aria-label="小さな作業を足す"><button class="btn sm" type="button" data-act="addTask" data-step="${sid}">足す</button></div></div>
+  </div>`;
+}
+function stepsHTML(){
+  const w=editingWork();if(!w)return homeHTML();
+  const steps=w.steps||[];
+  const cards=steps.map((s,i)=>stepEditHTML(s,i,steps.length)).join("");
+  const empty=steps.length?"":`<p class="bn-warn">工程を1つ以上入れてください</p>`;
+  const msg=`<p class="bn-warn" id="stepsWarn" ${view.warn?"":"hidden"}>${esc(view.warn||"")}</p>`;
+  const main=view.draft?`<button class="btn primary" type="button" data-act="begin">この工程で描く</button>`:`<button class="btn primary" type="button" data-act="toHome">できた</button>`;
+  return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
+    <h2>工程の確認</h2><p class="muted">工程はあとから変えられます。確認チェックは、つけなくても先へ進めます。</p>
+    ${cards}${empty}${claudeBlockHTML(w)}${msg}
+    <div class="bn-row grow"><input type="text" id="newStepName" placeholder="工程を足す" aria-label="工程の名前"><button class="btn" type="button" data-act="addStep">工程を足す</button></div>
+    <div class="bn-row">${view.draft?`<button class="btn ghost" type="button" data-act="toPick">ポイントを選びなおす</button>`:""}${main}</div></section>`;
+}
+
+/* ---- ふり返り ---- */
+const RESULTS=[{r:"yes",label:"意識できた",say:"すばらしい！ポイントを意識して描けましたね。この調子で積み上げていきましょう"},
+  {r:"some",label:"少しできた",say:"少しでも意識できたのは大きな一歩です。続けるほど、自然にできるようになります"},
+  {r:"hard",label:"今回はむずかしかった",say:"気づけたことが次につながります"}];
+function openReflect(id){view={name:"reflect",workId:id,result:null,memo:"",file:null};render()}
+function reflectHTML(){
+  const w=works.find(x=>x.id===view.workId);if(!w)return homeHTML();
+  const opts=RESULTS.map(o=>`<button class="bn-choice" type="button" data-act="pickResult" data-r="${o.r}" aria-pressed="${view.result===o.r}"${view.result===o.r?' style="border-color:var(--accent);background:var(--accent-soft)"':""}>${o.label}</button>`).join("");
+  const sel=RESULTS.find(o=>o.r===view.result);
+  return `<section style="display:flex;flex-direction:column;gap:14px">${focusBanner(w)}
+    <h2>今回のポイント、意識できた？</h2><div class="bn-grid">${opts}</div>
+    ${sel?`<p class="muted" id="reflSay">${esc(sel.say)}</p>`:""}
+    <div><label class="label" for="reflMemo">ひとことメモ（なくてもOK）</label><textarea id="reflMemo" rows="3" data-act="reflMemo">${esc(view.memo||"")}</textarea></div>
+    <div><span class="label">絵の画像（なくてもOK。途中までの絵でも大丈夫です）</span>
+      <div class="bn-row" style="margin-top:6px"><button class="btn sm" type="button" data-act="pickFile">画像をえらぶ</button><span class="hint">${view.file?esc(view.file.name||"えらびました"):""}</span></div>
+      <input type="file" id="reflFile" accept="image/png,image/jpeg,image/webp" hidden data-act="reflFile"></div>
+    <p class="bn-warn" id="stepsWarn" ${view.warn?"":"hidden"}>${esc(view.warn||"")}</p>
+    <div class="bn-row"><button class="btn ghost" type="button" data-act="toHome">あとで</button><button class="btn primary" type="button" data-act="saveReflect">記録する</button></div></section>`;
+}
+function reflectedHTML(){
+  const o=RESULTS.find(x=>x.r===view.result)||RESULTS[0];
+  return `<section style="display:flex;flex-direction:column;gap:14px"><h2>記録しました</h2><p id="reflDone"><strong>${esc(o.say)}</strong></p>
+    <div class="bn-row"><button class="btn primary" type="button" data-act="nextSame">次もこのポイントで</button><button class="btn" type="button" data-act="nextOther">別のポイントにする</button><button class="btn ghost" type="button" data-act="toHome">ホームへ</button></div></section>`;
+}
+
+/* ---- 記録 ---- */
+function checkMarks(w){return (w.steps||[]).map(s=>`<span class="${s.done?"bn-tick":"hint"}" style="animation:none">${s.done?"✓":"・"}${esc(s.name)}</span>`).join(" ")}
+function recordsHTML(){
+  const st=BN.stats(works);
+  const nums=[["描いた枚数",st.drawn],["完了した工程",st.stepsDone],["意識できた",st.yes],["少しできた",st.some]]
+    .map(([l,n])=>`<div class="bn-card"><span class="label">${l}</span><strong style="font-size:24px">${n}</strong></div>`).join("");
+  const byF=st.byFocus.length?st.byFocus.map(f=>`<div class="bn-row"><span style="flex:1">${esc(f.text)}</span><strong>${f.count} 回</strong></div>`).join(""):`<p class="hint">ふり返りを記録すると、ここに並びます</p>`;
+  const list=works.filter(w=>w.status==="done"||(w.status==="wip"&&w.paused)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const rows=list.map(w=>`<button class="bn-card bn-rec" type="button" data-act="openWork" data-id="${esc(w.id)}" style="text-align:left;cursor:pointer">
+    <div class="bn-row">${w.imageId?`<img data-img="${esc(w.imageId)}" alt="" width="56" height="56" style="width:56px;height:56px;object-fit:cover;border-radius:6px">`:""}
+    <div style="flex:1"><div class="bn-row">${w.status==="done"?"":`<span class="bn-badge">ここまで</span>`}<strong>${esc(w.focus&&w.focus.text)}</strong></div>
+    <div>${checkMarks(w)}</div></div></div></button>`).join("");
+  return `<section style="display:flex;flex-direction:column;gap:14px"><div class="bn-row"><button class="btn ghost sm" type="button" data-act="toHome">もどる</button><h2>きろく</h2></div>
+    <div class="bn-grid">${nums}</div>
+    <div><h3>ポイントごとの回数</h3><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${byF}</div></div>
+    <div><h3>これまでの絵</h3><div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">${rows||`<p class="hint">まだありません</p>`}</div></div></section>`;
+}
+async function loadThumbs(){
+  for(const img of document.querySelectorAll("img[data-img]")){
+    const u=await bnStore.loadImageURL(img.dataset.img);if(u)img.src=u;
+  }
+}
+function openDetail(id){
+  const w=works.find(x=>x.id===id);if(!w)return;
+  const rv=w.focusReview,o=rv&&RESULTS.find(x=>x.r===rv.result);
+  const paused=w.status==="wip"&&w.paused;
+  const steps=(w.steps||[]).map(s=>`<div><span class="${s.done?"bn-tick":"hint"}" style="animation:none">${s.done?"✓":"・"}</span> ${esc(s.name)}${(s.checks||[]).map(k=>`<div class="hint" style="margin-left:20px">${k.checked?"✓":"・"} ${esc(k.text)}</div>`).join("")}</div>`).join("");
+  openDlg(`${head("作品の詳細")}<div class="dlg-body">${focusBanner(w)}
+    ${paused?`<span class="bn-badge" style="align-self:flex-start">ここまで</span>`:""}
+    ${w.imageId?`<img id="detImg" alt="" style="max-height:50vh;object-fit:contain">`:""}
+    <div>${steps}</div>
+    ${o?`<p>ふり返り：${o.label}${rv.memo?`<br>${esc(rv.memo)}`:""}</p>`:""}
+    ${w.completedAt?`<p class="hint">${esc(w.completedAt)}</p>`:""}</div>
+    <div class="dlg-foot">${paused?`<button class="btn primary" type="button" data-act="resume" data-id="${esc(w.id)}">続きを描く</button>`:""}<button class="btn" type="button" data-close>閉じる</button></div>`,
+    async()=>{if(w.imageId){const u=await bnStore.loadImageURL(w.imageId);const i=$("detImg");if(u&&i)i.src=u}});
+}
+
+/* ---- 操作 ---- */
+function startPick(){view={name:"pick",title:""};render()}
+function startSteps(draft){view={name:"steps",draft};render()}
+function findPresetIndex(cat,text){
+  const c=window.BN_PRESETS.categories[cat];if(!c)return -1;
+  return c.points.findIndex(p=>p.text===text);
+}
+function draftFromFocus(f,title){
+  const i=f.custom?-1:findPresetIndex(f.category,f.text);
+  return i>=0?BN.newWork({category:f.category,pointIndex:i,title},new Date())
+    :BN.newWork({category:f.category||"other",text:f.text,title},new Date());
+}
+function confirmNew(){
+  openDlg(`${head("新しく描く")}<div class="dlg-body"><p>今の絵はここまでにして、新しく描く？</p><p class="hint">今の絵は「ここまで」として、記録に残ります。</p></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>やめておく</button><button class="btn primary" type="button" id="yesNew">はい</button></div>`,
+    ()=>{$("yesNew").onclick=()=>{closeDlg();startPick()}});
+}
+/* 工程の編集。作りかけは画面の中だけ、描いている絵はそのつど保存 */
+async function mutateWork(fn){
+  const w=clone(editingWork());fn(w);
+  if(view.draft){view.draft=w;render();return true}
+  await saveWork(w);return true;
+}
+const stepOf=(w,id)=>(w.steps||[]).find(s=>s.id===id);
+function reorder(w,id,d){const a=w.steps,i=a.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
+function beginDrawing(){
+  const w=view.draft;
+  if(!w.steps.length){view.warn="工程を1つ以上入れてから、描きはじめましょう";render();return}
+  const r=BN.startWork(works,w,new Date());
+  view={name:"home"};
+  return saveWorks(r.save);
+}
+async function updateWip(fn){
+  const cur=BN.currentWip(works);if(!cur)return;
+  const w=clone(cur);fn(w);
+  return (await saveWork(w))?w:null;
+}
+const ACTIONS={
+  startNew:startPick, newDraw:confirmNew,
+  toHome(){view={name:"home"};render()},
+  toCats(){view.cat=null;render()},
+  toPick(){view={name:"pick",title:view.draft&&view.draft.title||""};render()},
+  again(){const pf=BN.previousFocus(works);if(pf)startSteps(draftFromFocus(pf,view.title||""))},
+  pickCat(el){view.cat=el.dataset.cat;render()},
+  pickPoint(el){startSteps(BN.newWork({category:view.cat,pointIndex:+el.dataset.i,title:(view.title||"").trim()},new Date()))},
+  pickCustomMode(){view.custom=true;render()},
+  customNext(){
+    const t=(view.customText||"").trim();
+    if(!t){$("pickWarn").hidden=false;return}
+    startSteps(BN.newWork({category:"other",text:t,title:(view.title||"").trim()},new Date()));
+  },
+  editSteps(){const w=BN.currentWip(works);if(w){view={name:"steps",workId:w.id};render()}},
+  begin:beginDrawing,
+  addStep(){const v=$("newStepName").value.trim();if(!v)return;
+    return mutateWork(w=>w.steps.push({id:BN.uid(),name:v,done:false,checks:[],tasks:[]}))},
+  delStep(el){
+    if(!view.draft&&editingWork().steps.length<=1){view.warn="工程は1つ以上必要です";render();return}
+    return mutateWork(w=>{w.steps=w.steps.filter(s=>s.id!==el.dataset.step)})},
+  up(el){return mutateWork(w=>reorder(w,el.dataset.step,-1))},
+  down(el){return mutateWork(w=>reorder(w,el.dataset.step,1))},
+  addCheck(el){const inp=el.closest(".bn-card").querySelector(".bn-newcheck");const v=inp.value.trim();if(!v)return;
+    return mutateWork(w=>stepOf(w,el.dataset.step).checks.push({id:BN.uid(),text:v,checked:false,source:"user"}))},
+  delCheck(el){return mutateWork(w=>{const s=stepOf(w,el.dataset.step);s.checks=s.checks.filter(k=>k.id!==el.dataset.id)})},
+  addTask(el){const inp=el.closest(".bn-card").querySelector(".bn-newtask");const v=inp.value.trim();if(!v)return;
+    return mutateWork(w=>stepOf(w,el.dataset.step).tasks.push({id:BN.uid(),text:v,done:false}))},
+  delTask(el){return mutateWork(w=>{const s=stepOf(w,el.dataset.step);s.tasks=s.tasks.filter(k=>k.id!==el.dataset.id)})},
+  async complete(el){
+    const w=await updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=true;s.doneAt=BN.ymd(new Date())});
+    if(!w)return;
+    showCheer();
+    if(w.steps.every(s=>s.done))onAllStepsDone(w);
+  },
+  reflect(){const w=BN.currentWip(works);if(w)openReflect(w.id)},
+  toRecords(){view={name:"records"};render()},
+  pickResult(el){view.result=el.dataset.r;render()},
+  pickFile(){$("reflFile").click()},
+  async saveReflect(){
+    if(!view.result){view.warn="どれかを選んでください";render();return}
+    const cur=works.find(x=>x.id===view.workId);if(!cur)return;
+    const w=clone(cur);
+    try{
+      if(view.file){
+        const id=await bnStore.putImage(view.file);w.imageId=id;
+        try{const bm=await createImageBitmap(await bnStore.getImage(id));w.ar=Math.round(bm.height/bm.width*1000)/1000}catch(_){}
+      }
+    }catch(e){toast("画像を保存できませんでした。もう一度お試しください");return}
+    const day=BN.ymd(new Date());
+    w.focusReview={result:view.result,memo:(view.memo||"").trim(),at:day};
+    w.completedAt=day;w.status="done";delete w.paused;
+    const result=view.result;
+    if(await saveWork(w))view={name:"reflected",result,focus:clone(w.focus)};
+    render();
+  },
+  nextSame(){startSteps(draftFromFocus(view.focus,""))},
+  nextOther(){startPick()},
+  openWork(el){openDetail(el.dataset.id)},
+  async resume(el){
+    const r=BN.resumeWork(works,el.dataset.id,new Date());
+    closeDlg();view={name:"home"};
+    await saveWorks(r.save);
+  },
+  copyPrompt(){
+    const w=editingWork();if(!w)return;const t=BN.buildChecksPrompt(w);
+    const ok=()=>toast("相談文をコピーしました。Claudeに貼り付けてください"),ng=()=>toast("コピーできませんでした");
+    if(!navigator.clipboard||!navigator.clipboard.writeText){ng();return}
+    navigator.clipboard.writeText(t).then(ok).catch(ng)},
+  pasteChecks(){
+    const fb=()=>{toast("欄を長押しして「ペースト」してください");const t=$("claudeTxt");t&&t.focus()};
+    if(!navigator.clipboard||!navigator.clipboard.readText){fb();return}
+    navigator.clipboard.readText().then(t=>importChecks(t)).catch(fb)},
+  importText(){const t=$("claudeTxt");importChecks(t?t.value:"")},
+  undo(el){return updateWip(w=>{const s=stepOf(w,el.dataset.step);s.done=false;delete s.doneAt})}
+};
+function onActClick(e){
+  const el=e.target.closest("[data-act]");if(!el||el.matches("input,textarea,[type=checkbox]"))return;
+  const f=ACTIONS[el.dataset.act];if(f){view.warn=null;f(el)}
+}
+$("home").addEventListener("click",onActClick);
+$("dlgInner").addEventListener("click",onActClick);
+$("home").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||e.isComposing||!e.target.matches("#newStepName,.bn-newcheck,.bn-newtask"))return;
+  e.preventDefault();const b=e.target.closest(".bn-row").querySelector("button[data-act]");if(b)b.click();
+});
+$("home").addEventListener("change",e=>{
+  const el=e.target;if(!el.dataset||!el.dataset.act)return;
+  const a=el.dataset.act;
+  if(a==="reflFile"){view.file=el.files&&el.files[0]||null;render();return}
+  if(a==="rename"){
+    const v=el.value.trim();
+    if(!v){view.warn="工程の名前を入れてください";render();return}
+    mutateWork(w=>{stepOf(w,el.dataset.step).name=v});
+  }else if(a==="toggleCheck")updateWip(w=>{const k=stepOf(w,el.dataset.step).checks.find(x=>x.id===el.dataset.id);k.checked=el.checked});
+  else if(a==="toggleTask")updateWip(w=>{const k=stepOf(w,el.dataset.step).tasks.find(x=>x.id===el.dataset.id);k.done=el.checked});
+});
+$("home").addEventListener("input",e=>{
+  const a=e.target.dataset&&e.target.dataset.act;
+  if(a==="pickTitle")view.title=e.target.value;
+  else if(a==="reflMemo")view.memo=e.target.value;
+  else if(a==="pickCustom"){view.customText=e.target.value;const w=$("pickWarn");if(w)w.hidden=true}
+});
+
+function openSettings(){
+  openDlg(`${head("設定")}
+  <div class="dlg-body">
+    <div><span class="label">見た目</span><div style="margin-top:6px"><button class="btn" type="button" id="sTheme">${isDark()?"ライトモードにする":"ダークモードにする"}</button></div></div>
+    <div><label class="bn-check"><input type="checkbox" id="sClaude"${useClaude?" checked":""}><span>Claudeを使っている</span></label><p class="hint">オンにすると、工程の画面に「Claudeでチェックを考える」が出ます。</p></div>
+    <div><span class="label">バックアップ</span>
+      <p class="hint">記録と画像を1つのZIPファイルにまとめます。最後のバックアップ：<b>${lastBackupText()}</b></p>
+      <div class="bn-row"><button class="btn" type="button" id="bkExport">バックアップを書き出す</button><button class="btn ghost" type="button" id="bkImport">バックアップから復元</button><input type="file" id="bkFile" accept=".zip,application/zip" hidden></div>
+      <p class="hint" id="bkMsg" aria-live="polite"></p></div>
+    <p class="hint">この画面の記録は、この端末の中だけに保存されます。</p>
+  </div>
+  <div class="dlg-foot"><span class="hint" style="margin-right:auto;align-self:center">バージョン ${BN_VERSION}</span><button class="btn" type="button" data-close>閉じる</button></div>`,
+  ()=>{$("bkExport").onclick=exportBackup;$("bkImport").onclick=()=>$("bkFile").click();
+    $("bkFile").onchange=e=>{const f=e.target.files[0];if(f)confirmImport(f);e.target.value=""};
+    $("sClaude").onchange=e=>setUseClaude(e.target.checked);$("sTheme").onclick=()=>{setTheme(isDark()?"light":"dark");$("sTheme").textContent=isDark()?"ライトモードにする":"ダークモードにする"}});
+}
+
+/* ============ バックアップ（今のアプリと同じフォルダ構成。manifest の app で取り違えを防ぐ） ============ */
+const lastBackupText=()=>{let v=null;try{v=localStorage.getItem("bn-lastbackup")}catch(e){}return v||"まだありません"};
+const extOf=t=>t==="image/png"?"png":t==="image/webp"?"webp":"jpg";
+async function exportBackup(){
+  const msg=$("bkMsg"),btn=$("bkExport");
+  if(!window.JSZip){msg.textContent="ZIPを作る部品を読み込めませんでした。通信状態を確認して、開き直してください。";return}
+  btn.disabled=true;msg.textContent="記録をまとめています…";
+  try{
+    const zip=new JSZip(),root=zip.folder("上達ノート"),imgs=root.folder("作品"),recs=root.folder("記録");
+    let n=0,miss=0;const list=works.slice();
+    for(const w of list){
+      const rec=clone(w);delete rec.imageFile;
+      if(w.imageId){try{const b=await bnStore.getImage(w.imageId);if(!b)throw 0;const name=`${w.id}.${extOf(b.type)}`;imgs.file(name,b);rec.imageFile="作品/"+name}catch(e){miss++}}
+      recs.file(`${w.id}.json`,JSON.stringify(rec,null,2));n++;msg.textContent=`記録をまとめています…（${n}/${list.length}）`;
+    }
+    const d=BN.ymd(new Date());
+    root.file("このファイルについて.txt",`上達ノート（はじめてモード）のバックアップ
+書き出し日: ${d}
+記録: ${list.length}件
+
+「作品」フォルダに画像、「記録」フォルダに工程やふり返りの記録が入っています。
+はじめてモードの設定画面の「バックアップから復元」で読み込めます。
+`);
+    root.file("manifest.json",JSON.stringify({app:"joutatsu-note-beginner",format:1,exportedAt:new Date().toISOString(),count:list.length}));
+    const blob=await zip.generateAsync({type:"blob",compression:"STORE"});
+    const filename=`上達ノート_初心者モード_バックアップ_${d.replace(/-/g,"")}.zip`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500);
+    try{localStorage.setItem("bn-lastbackup",d)}catch(e){}
+    msg.textContent=`${list.length}件を書き出しました（${(blob.size/1048576).toFixed(1)}MB）${miss?`。画像${miss}枚は読み込めず、記録だけ入れています`:""}`;
+  }catch(e){console.error(e);msg.textContent="書き出せませんでした。もう一度お試しください。"}
+  btn.disabled=false;
+}
+async function confirmImport(file){
+  if(!window.JSZip){toast("ZIPを読む部品を読み込めませんでした");return}
+  let zip,recs=[],man=null;
+  try{zip=await JSZip.loadAsync(file);
+    for(const f of Object.values(zip.files).filter(f=>!f.dir)){
+      if(/上達ノート\/manifest\.json$/.test(f.name))man=JSON.parse(await f.async("string"));
+      else if(/記録\/[^/]+\.json$/.test(f.name))recs.push(JSON.parse(await f.async("string")));
+    }
+  }catch(e){console.error(e);toast("バックアップとして読み込めませんでした");return}
+  if(!man||man.app!=="joutatsu-note-beginner"){toast("上達ノート（通常版）のバックアップです");return}
+  recs=recs.filter(d=>d&&d.mode==="focus"&&d.id);
+  if(!recs.length){toast("このファイルには記録が入っていません");return}
+  const same=recs.filter(d=>works.some(w=>w.id===d.id)).length;
+  openDlg(`${head("バックアップから復元")}
+  <div class="dlg-body">
+    <p style="margin:0">「${esc(file.name)}」から <b>${recs.length}件</b> を読み込みます。</p>
+    ${same?`<p class="bn-warn">そのうち ${same}件 は今の記録と同じものです。バックアップの内容で上書きします。</p>`:""}
+    <p class="hint">今あるそれ以外の記録はそのまま残ります。</p>
+    <p class="hint" id="imMsg" aria-live="polite"></p>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" id="imBack">戻る</button><button class="btn primary" type="button" id="imGo">復元する</button></div>`,
+  ()=>{$("imBack").onclick=openSettings;
+    $("imGo").onclick=async()=>{const btn=$("imGo"),msg=$("imMsg");btn.disabled=true;let n=0,miss=0;
+      try{
+        for(const data of recs){const w=clone(data);
+          if(w.imageFile){const f=zip.file("上達ノート/"+w.imageFile)||Object.values(zip.files).find(x=>x.name.endsWith(w.imageFile));
+            delete w.imageId;
+            if(f){try{const ext=w.imageFile.split(".").pop();const b=new Blob([await f.async("arraybuffer")],{type:ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg"});
+              w.imageId=await bnStore.putImage(b)}catch(e){miss++}}else miss++}
+          delete w.imageFile;
+          const i=works.findIndex(x=>x.id===w.id);if(i>=0)works[i]=w;else works.push(w);
+          await bnStore.save(w);n++;msg.textContent=`復元しています…（${n}/${recs.length}）`}
+        const cur=BN.currentWip(works);   // 復元で描きかけが2枚になっても1枚にそろえる
+        if(cur){const r=BN.resumeWork(works,cur.id,new Date());await saveWorks(r.save)}
+        closeDlg();render();toast(`${n}件を復元しました${miss?`（画像${miss}枚は復元できませんでした）`:""}`);
+      }catch(e){console.error(e);msg.textContent="途中で止まりました。もう一度お試しください。";btn.disabled=false}};
+  });
+}
+
+$("btnTheme").onclick=()=>setTheme(isDark()?"light":"dark");
+$("btnSettings").onclick=openSettings;
+
+(async()=>{
+  try{works=await bnStore.load()}catch(e){toast("記録を読み込めませんでした。もう一度開いてみてください")}
+  render();
+  $("bnVersionProbe").textContent=BN_VERSION;
+})();
+
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>

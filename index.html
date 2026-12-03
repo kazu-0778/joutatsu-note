@@ -381,7 +381,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
 <script src="drive.js"></script>
 <script>
 /* ============ 定数 ============ */
-const APP_VERSION="2026.11.04-4";
+const APP_VERSION="2026.12.04-1";
 const DEFAULT_SETTINGS={
   axes:[{key:"comp",label:"構図",cat:"composition"},{key:"form",label:"デッサン",cat:"anatomy"},{key:"line",label:"線画",cat:"lineart"},
         {key:"color",label:"色彩",cat:"color"},{key:"light",label:"光と影",cat:"light"},{key:"finish",label:"完成度",cat:"speed"}],
@@ -1400,17 +1400,23 @@ async function exportBackup(){
 }
 async function confirmImport(file){
   if(!window.JSZip){toast("ZIPを読む部品を読み込めませんでした");return}
-  let zip,recs=[],sets=null;
+  let zip,recs=[],sets=null,man=null,skipped=0;
   try{zip=await JSZip.loadAsync(file);
     const files=Object.values(zip.files).filter(f=>!f.dir);
     for(const f of files){if(/記録\/[^/]+\.json$/.test(f.name))recs.push({f,data:JSON.parse(await f.async("string"))});
-      if(/設定\.json$/.test(f.name))sets=JSON.parse(await f.async("string"))}
+      if(/設定\.json$/.test(f.name))sets=JSON.parse(await f.async("string"));
+      if(/上達ノート\/manifest\.json$/.test(f.name))man=JSON.parse(await f.async("string"))}
   }catch(e){console.error(e);toast("上達ノートのバックアップとして読み込めませんでした");return}
+  /* 初心者モード（mode:"focus"）の記録は取り込まない（データが混ざるのを防ぐ） */
+  const FOCUS_MSG="初心者モードの記録は読み込みませんでした";
+  const before=recs.length;recs=recs.filter(r=>!(r.data&&r.data.mode==="focus"));skipped=before-recs.length;
+  if((man&&man.app==="joutatsu-note-beginner")||(before&&!recs.length)){toast(FOCUS_MSG);return}
   if(!recs.length){toast("このファイルには作品の記録が入っていません");return}
   const same=recs.filter(r=>works.some(w=>w.id===r.data.id)).length;
   openDlg(`${head("バックアップから復元")}
   <div class="dlg-body">
     <p style="margin:0">「${esc(file.name)}」から <b>${recs.length}件</b> を読み込みます。</p>
+    ${skipped?`<p class="note">${FOCUS_MSG}（${skipped}件）。</p>`:""}
     ${same?`<p class="note">そのうち ${same}件 は今のデータと同じ作品です。バックアップの内容で上書きします。</p>`:""}
     <p class="hint">今あるそれ以外の作品はそのまま残ります。</p>
     ${sets?`<label class="toggle"><input type="checkbox" id="imSet"><span>設定（自己評価の項目・作業時間・工程の配分）も復元する</span></label>`:""}
